@@ -1,4 +1,6 @@
+from copy import deepcopy
 from typing import Optional
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -2086,3 +2088,54 @@ def test_modelscenario_doesnt_error_empty_objectstore(monkeypatch):
     )
 
     assert not scenario
+
+
+@pytest.fixture(scope="module")
+def species_footprint_stores(tmp_path_factory, mock_configuration_paths):
+    """Store the TAC footprint as inert and N2O in one store, and also as CH4 in a second store."""
+    config = deepcopy(mock_configuration_paths)
+    root = tmp_path_factory.mktemp("species-footprint-stores")
+    stores = {"inert_n2o": "species-fp-inert-n2o", "inert_n2o_ch4": "species-fp-inert-n2o-ch4"}
+    for store in stores.values():
+        config["object_store"][store] = {"path": str(root / store), "permissions": "rw"}
+
+    with patch("openghg.objectstore._local_store.read_local_config", return_value=config):
+        for store, fp_species in (
+            (stores["inert_n2o"], "inert"),
+            (stores["inert_n2o"], "n2o"),
+            (stores["inert_n2o_ch4"], "inert"),
+            (stores["inert_n2o_ch4"], "n2o"),
+            (stores["inert_n2o_ch4"], "ch4"),
+        ):
+            standardise_footprint(
+                store=store,
+                filepath=get_footprint_datapath("TAC-100magl_EUROPE_201208.nc"),
+                site="tac",
+                model="NAME",
+                network="DECC",
+                height="100m",
+                domain="EUROPE",
+                species=fp_species,
+            )
+    return config, stores
+
+
+@pytest.mark.parametrize("store_key, expected_species", [("inert_n2o_ch4", "ch4"), ("inert_n2o", "inert")])
+def test_scenario_footprint_long_lived_species(species_footprint_stores, mocker, store_key, expected_species):
+    """A long-lived species uses its own footprint when one is stored, and the inert footprint otherwise."""
+    config, stores = species_footprint_stores
+    mocker.patch("openghg.objectstore._local_store.read_local_config", return_value=config)
+
+    model_scenario = ModelScenario(
+        site="tac",
+        species="ch4",
+        domain="EUROPE",
+        fp_inlet="100m",
+        model="NAME",
+        start_date="2012-08-01",
+        end_date="2012-09-01",
+        store=stores[store_key],
+    )
+
+    assert model_scenario.footprint is not None
+    assert model_scenario.footprint.metadata["species"] == expected_species

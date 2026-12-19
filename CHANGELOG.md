@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased](https://github.com/openghg/openghg/compare/0.20.0...HEAD)
 
+### Fixed
+
+- `ModelScenario` now looks for footprints of a long-lived species (such as CH4) under that species first, then under `inert`. Previously, a site with footprints stored for several gases matched all of them, and no footprint was added. [Issue #1830](https://github.com/openghg/openghg/issues/1830)
+
 ## [0.20.0] - 2026-11-24
 
 ### Fixed

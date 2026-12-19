@@ -46,6 +46,7 @@ on which data types are missing.
 import json
 import logging
 from functools import partial
+from itertools import product
 from typing import Any, Iterable, Union, cast
 from collections.abc import Hashable, Mapping, Sequence
 
@@ -588,8 +589,23 @@ class ModelScenario:
 
             fp_inlet_options = [format_inlet(value) for value in fp_inlet_options]
 
+            # Check whether general inert footprint should be extracted (suitable for long-lived species)
+            # or species specific footprint
+            #  - needed for short-lived species (includes additional parameters for age of particles)
+            #  - needed for carbon dioxide (include high time resolution footprint)
+            # A long-lived species may also have footprints of its own (e.g. column footprints, whose
+            # averaging kernel differs by gas), so look for those first and then for the inert footprint.
+            # The last search has no species, as before.
+            fp_species_options: list[str | None]
+            if species_lifetime(species) is not None or species == "co2":
+                fp_species_options = [species]
+            elif species is not None:
+                fp_species_options = [species, "inert", None]
+            else:
+                fp_species_options = [None]
+
             footprint_keyword_options = []
-            for fp_inlet_option in fp_inlet_options:
+            for fp_species, fp_inlet_option in product(fp_species_options, fp_inlet_options):
                 footprint_keywords = {
                     "site": site,
                     "height": fp_inlet_option,
@@ -605,13 +621,8 @@ class ModelScenario:
                     "time_resolved": time_resolved,
                 }
 
-                # Check whether general inert footprint should be extracted (suitable for long-lived species)
-                # or species specific footprint
-                #  - needed for short-lived species (includes additional parameters for age of particles)
-                #  - needed for carbon dioxide (include high time resolution footprint)
-                species_lifetime_value = species_lifetime(species)
-                if species_lifetime_value is not None or species == "co2":
-                    footprint_keywords["species"] = species
+                if fp_species is not None:
+                    footprint_keywords["species"] = fp_species
 
                 footprint_keyword_options.append(footprint_keywords)
 
