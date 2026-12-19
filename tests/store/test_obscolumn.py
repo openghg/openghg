@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+import xarray as xr
 from helpers import get_column_datapath, clear_test_store, filt
 from openghg.objectstore import get_bucket
 from openghg.retrieve import search_column
@@ -129,3 +130,31 @@ def test_info_metadata():
     metadata = col_data.metadata
 
     assert "project" in metadata
+
+
+def test_read_openghg_format_concatenated_files(tmp_path):
+    """Files of different lengths are concatenated into one chunk per file, which Zarr can't store as is."""
+    with xr.open_dataset(get_column_datapath(filename="gosat-fts_gosat_20160101_ch4-column.nc")) as ds:
+        ds = ds.load()
+
+    filepaths = []
+    for i, time_slice in enumerate([slice(0, 20), slice(20, 29), slice(29, 49)]):
+        filepath = tmp_path / f"gosat-fts_gosat_20160101_ch4-column_part{i}.nc"
+        ds.isel(time=time_slice).to_netcdf(filepath)
+        filepaths.append(filepath)
+
+    results = standardise_column(
+        store="user",
+        filepath=filepaths,
+        source_format="OPENGHG",
+        satellite="GOSAT",
+        domain="SOUTHAMERICA",
+        species="methane",
+    )
+
+    results = filt(results, species="ch4")
+    assert results
+    d = get_datasource(bucket=get_bucket(), uuid=results[0]["uuid"])
+
+    with d.get_data(version="latest") as ch4_data:
+        np.testing.assert_allclose(ch4_data["xch4"].values, ds["xch4"].values)

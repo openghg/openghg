@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased](https://github.com/openghg/openghg/compare/0.20.0...HEAD)
 
+### Fixed
+
+- Fixed storing several netCDF files of different lengths at once (for example daily column files) for data types with no default chunking, which failed with "Zarr requires uniform chunk sizes". The data is now rechunked to equal chunks before it is written. [Issue #1831](https://github.com/openghg/openghg/issues/1831)
+
 ## [0.20.0] - 2026-11-24
 
 ### Fixed
