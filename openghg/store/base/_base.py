@@ -7,7 +7,7 @@ import logging
 from pathlib import Path
 from types import TracebackType
 from typing import Any, TypeVar, cast
-from collections.abc import MutableSequence, Sequence, Callable
+from collections.abc import Hashable, MutableSequence, Sequence, Callable
 import warnings
 
 from pandas import Timestamp
@@ -236,6 +236,11 @@ class BaseStore:
             logger.info(f"Rechunking with chunks={chunks}")
             for datasource in parsed_data:
                 datasource.data = datasource.data.chunk(chunks)
+
+        # Zarr needs equal chunks along each dimension (the last one can be smaller). Data from
+        # several concatenated files has one chunk per file, which may not meet this.
+        for datasource in parsed_data:
+            datasource.data = _zarr_compatible_chunks(datasource.data)
 
         self.align_metadata_attributes(data=parsed_data, update_mismatch=update_mismatch)
 
@@ -1285,3 +1290,29 @@ class BaseStore:
         raise NotImplementedError("Ranking is being reworked and will be reactivated in a future release.")
         rank_dict: dict = self._rank_data.to_dict()
         return rank_dict
+
+
+def _zarr_compatible_chunks(ds: xr.Dataset) -> xr.Dataset:
+    """Rechunk the dimensions whose dask chunks Zarr cannot store.
+
+    Zarr needs every chunk along a dimension to have the same size, apart from the last chunk,
+    which can be smaller. Each such dimension is rechunked to the size of its largest chunk.
+
+    Args:
+        ds: Dataset to check.
+
+    Returns:
+        xr.Dataset: The dataset, rechunked only where needed.
+    """
+    new_chunks: dict[Hashable, int] = {}
+    for variable in ds.variables.values():
+        if variable.chunks is None:
+            continue
+        for dim, sizes in zip(variable.dims, variable.chunks):
+            if len(set(sizes[:-1])) > 1 or (len(sizes) > 1 and sizes[-1] > sizes[0]):
+                new_chunks[dim] = max(new_chunks.get(dim, 0), *sizes)
+
+    if new_chunks:
+        logger.info(f"Rechunking with chunks={new_chunks} to give Zarr equal chunks")
+        ds = ds.chunk(new_chunks)
+    return ds
