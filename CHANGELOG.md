@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased](https://github.com/openghg/openghg/compare/0.20.0...HEAD)
 
+### Fixed
+
+- Wrote the metastore and Datasource JSON objects through a temporary file with mode `0o664`, as the metastore locks are created since #1811, so other members of a group object store can update objects that someone else created. Replacing an object needs write permission on its directory only, so this also works for existing `0o644` objects; lock files created before #1811 still need `chmod g+w`. [Issue #1816](https://github.com/openghg/openghg/issues/1816)
+
 ## [0.20.0] - 2026-11-24
 
 ### Fixed

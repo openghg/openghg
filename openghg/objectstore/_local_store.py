@@ -5,6 +5,7 @@ import os
 import threading
 from pathlib import Path
 import shutil
+import tempfile
 import logging
 from openghg.types import ObjectStoreError
 from openghg.util import read_local_config
@@ -318,18 +319,23 @@ def set_object(bucket: str, key: str, data: bytes) -> None:
     Returns:
         None
     """
-    filename = f"{bucket}/{key}._data"
+    filename = Path(f"{bucket}/{key}._data")
 
     with rlock:
+        filename.parent.mkdir(parents=True, exist_ok=True)
+        # Write to a temporary file and replace the object with it. Replacing needs write
+        # permission on the directory only, so another member of a group store can update an
+        # object someone else created. The object gets the same 0o664 mode as the metastore
+        # locks, and a reader never sees a half-written file.
+        fd, tmp_name = tempfile.mkstemp(dir=filename.parent, prefix=f".{filename.name}.", suffix=".tmp")
         try:
-            with open(filename, "wb") as f:
+            with os.fdopen(fd, "wb") as f:
                 f.write(data)
-        except FileNotFoundError:
-            dir = "/".join(filename.split("/")[0:-1])
-            os.makedirs(dir, exist_ok=True)
-
-            with open(filename, "wb") as f:
-                f.write(data)
+            os.chmod(tmp_name, 0o664)
+            os.replace(tmp_name, filename)
+        except BaseException:
+            Path(tmp_name).unlink(missing_ok=True)
+            raise
 
 
 def set_object_from_json(bucket: str, key: str, data: str | dict) -> None:
