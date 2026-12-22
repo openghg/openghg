@@ -5,13 +5,22 @@ All notable changes to OpenGHG will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/openghg/openghg/compare/0.19.0...HEAD)
+## [Unreleased](https://github.com/openghg/openghg/compare/0.20.0...HEAD)
+
+### Fixed
+
+- Avoid artificial footprint release rows in the regular Numba kernel and retain small requested compute chunks through the indexed fallback. Fractional lag offsets are rejected consistently. [PR #1799](https://github.com/openghg/openghg/pull/1799)
+- Corrected time-resolved footprint-times-flux calculations to normalize declared physical units (including residual footprints), preserve promoted precision when requested, align nearby spatial grids within a bounded tolerance, and interpret sparse lags as hourly offsets. Results remain native dimensionless mol/mol before optional float32 ppm persistence. Recompute affected sensitivities and downstream inversions when inputs use scaled units, mixed precision, shifted grids or sparse lags. [Issue #1798](https://github.com/openghg/openghg/issues/1798)
+
+### Updated
+
+- Both Numba footprint-times-flux kernels release the GIL so Dask threads can compute independent blocks concurrently. [PR #1799](https://github.com/openghg/openghg/pull/1799)
+
+## [0.20.0] - 2026-11-24
 
 ### Fixed
 
 - Fixed group-write permissions on new metastore lock files when using filelock 4. [PR #1811](https://github.com/openghg/openghg/pull/1811).
-- Avoid artificial footprint release rows in the regular Numba kernel and retain small requested compute chunks through the indexed fallback. Fractional lag offsets are rejected consistently. [PR #1799](https://github.com/openghg/openghg/pull/1799)
-- Corrected time-resolved footprint-times-flux calculations to normalize declared physical units (including residual footprints), preserve promoted precision when requested, align nearby spatial grids within a bounded tolerance, and interpret sparse lags as hourly offsets. Results remain native dimensionless mol/mol before optional float32 ppm persistence. Recompute affected sensitivities and downstream inversions when inputs use scaled units, mixed precision, shifted grids or sparse lags. [Issue #1798](https://github.com/openghg/openghg/issues/1798)
 - Updated inlet type hints to accept numeric values, lists and tuples, and preserved units, key names and special keywords when formatting inlet collections. [PR #1796](https://github.com/openghg/openghg/pull/1796)
 - Retained the first month's mean flux in time-resolved `fp_x_flux` calculations when the footprint look-back window starts mid-month. Previously, date selection dropped this monthly value and could leave the residual contribution missing. Recomputing affected `ModelScenario` outputs and downstream inversions can therefore change their results. [PR #1790](https://github.com/openghg/openghg/pull/1790)
 - Aligned Conda's Filelock, Pint and Pint-xarray upper bounds with the supported versions in `pyproject.toml`, avoiding unit-parsing and file-lock permission failures with unsupported versions. [PR #1790](https://github.com/openghg/openghg/pull/1790)
@@ -25,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Updated
 
-- Both Numba footprint-times-flux kernels release the GIL so Dask threads can compute independent blocks concurrently. [PR #1799](https://github.com/openghg/openghg/pull/1799)
+- Added pandas 3 support for time resampling, footprint alignment and surface-data parsing. [PR #1812](https://github.com/openghg/openghg/pull/1812).
 - Updated the grouped Python runtime, development and documentation dependencies. [Dependabot PR #1803](https://github.com/openghg/openghg/pull/1803).
 - Added Python 3.14 to the CI test matrices and extended OpenGHG support to Python 3.11-3.14. Upgraded SciPy and updated the conda version bounds for h5py, netCDF4 and msgpack. [PR #1809](https://github.com/openghg/openghg/pull/1809).
 - Part of [Issue #1040](https://github.com/openghg/openghg/issues/1040): Refactored `ModelScenario` alignment and integrated/time-resolved calculations to accept an explicit shared footprint scenario internally, preparing flux-sector grouping without changing the existing public calculation behaviour. [PR #1782](https://github.com/openghg/openghg/pull/1782)
@@ -33,9 +42,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added Python 3.13 to the CI test matrices, dropped Python 3.10 support, and restricted OpenGHG to Python 3.11-3.13. [PR #1741](https://github.com/openghg/openghg/pull/1741).
 - Removed file and retrieved-data hashing from standardisation. Repeated inputs now follow the normal `if_exists` overlap policy, and data can be standardised again after its datasource is deleted. The deprecated `force` argument remains accepted but is ignored; passing `force=True` emits a `DeprecationWarning`, and callers should use `if_exists` to choose update behaviour. [Issue #1676](https://github.com/openghg/openghg/issues/1676)
 - Updated retrieve_atmospheric to use the new ICOS search interface and added some tests for this. Added support for ICOS flask data  (`data_level` 1 or 2) via a new `dataset_source="ICOS Flask"` option. `"ICOS FastTrack"` searches now return only the FastTrack NRT product. Also improved ICOS metadata: `calibration_scale` and `sampling_period` are now set from the ICOS dataset information, and `instrument` is populated rather than `NA` [PR #1565](https://github.com/openghg/openghg/pull/1565)
-
-### Updated
-
 - Updated the standardisation of AGAGE format data so that rows containing nans are no longer dropped. [PR #1634](https://github.com/openghg/openghg/pull/1634)
 - Updated copilot instructions and added repo graph using graphify.[PR #1684](https://github.com/openghg/openghg/pull/1684)
 - Made small tidy up changes to the attribute and metadata details associated with the Flux data object class. For the input attribute details from file this updates the `source` attribute to be `source_url`, moves details from `file_created` to `original_file_created`, updates `processed_by` to always be "OpenGHG Cloud" (to align with other data types) and corrects the `species` value to contain the correct string rather than the incorrect tuple. For the metadata, the `processed` keyword is removed. [PR #1746](https://github.com/openghg/openghg/pull/1746) and [PR #1769](https://github.com/openghg/openghg/pull/1769)
