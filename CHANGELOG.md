@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased](https://github.com/openghg/openghg/compare/0.20.0...HEAD)
 
+### Fixed
+
+- Avoid artificial footprint release rows in the regular Numba kernel and retain small requested compute chunks through the indexed fallback. Fractional lag offsets are rejected consistently. [PR #1799](https://github.com/openghg/openghg/pull/1799)
+- Corrected time-resolved footprint-times-flux calculations to normalize declared physical units (including residual footprints), preserve promoted precision when requested, align nearby spatial grids within a bounded tolerance, and interpret sparse lags as hourly offsets. Results remain native dimensionless mol/mol before optional float32 ppm persistence. Recompute affected sensitivities and downstream inversions when inputs use scaled units, mixed precision, shifted grids or sparse lags. [Issue #1798](https://github.com/openghg/openghg/issues/1798)
+
+### Updated
+
+- Both Numba footprint-times-flux kernels release the GIL so Dask threads can compute independent blocks concurrently. [PR #1799](https://github.com/openghg/openghg/pull/1799)
+
 ## [0.20.0] - 2026-11-24
 
 ### Fixed
