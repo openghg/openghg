@@ -622,6 +622,27 @@ def test_warm_numba_fp_x_flux() -> None:
     assert warm_numba_fp_x_flux() == "numba fp_x_flux kernel ready"
 
 
+@pytest.mark.parametrize("time_chunk, expected_kernel", [(3, "numba_block"), (1, "numba_indexed")])
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_threaded_numba_blocks_release_gil_and_match_reference(time_chunk, expected_kernel, dtype):
+    """Check both dispatchers without relying on timing or the number of available cores."""
+    from openghg.analyse import _fp_x_flux
+
+    footprint, flux = _inputs()
+    footprint, flux = footprint.astype(dtype), flux.astype(dtype)
+    result = fp_x_flux_time_resolved_numba(
+        footprint, flux, time_chunk=time_chunk, source_chunk=1, cast_float32=False
+    )
+    assert result.attrs["kernel"] == expected_kernel
+    kernel = (
+        _fp_x_flux._resolved_block if expected_kernel == "numba_block" else _fp_x_flux._resolved_indexed_block
+    )
+    assert kernel.targetoptions["nogil"] is True
+    threaded = result.compute(scheduler="threads", num_workers=4)
+    xr.testing.assert_identical(threaded, result.compute(scheduler="synchronous"))
+    _assert_value_parity(threaded, _reference(footprint, flux))
+
+
 @pytest.mark.parametrize("cast_float32", [True, False])
 def test_physical_unit_scales_include_independent_residual(cast_float32: bool) -> None:
     """Normalize declared units on each field before selecting precision."""

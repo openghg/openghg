@@ -79,6 +79,11 @@ the indexed kernel handles chunks too small for a regular flux halo. Only
 flux receives a left halo: no artificial footprint releases are allocated.
 Latitude, longitude and source chunk sizes default to their full dimensions.
 
+The regular and indexed Numba kernels release the Python global interpreter
+lock (GIL). Dask threads can compute independent blocks concurrently. Each
+kernel call uses one thread, so the number of blocks in flight affects peak
+memory. Choose chunk sizes and worker thread counts together.
+
 .. autofunction:: openghg.analyse.align_flux_to_time_targets
 
 .. autofunction:: openghg.analyse.fp_x_flux_time_resolved_numba

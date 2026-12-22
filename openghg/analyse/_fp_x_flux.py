@@ -37,10 +37,10 @@ _R = TypeVar("_R")
 
 
 def _numba_kernel(function: Callable[_P, _R]) -> Callable[_P, _R]:
-    """Decorate a kernel when the optional Numba dependency is installed."""
+    """Release the GIL so Dask threads can compute independent blocks concurrently."""
     if njit is None:
         return function
-    return cast(Callable[_P, _R], njit(cache=True)(function))
+    return cast(Callable[_P, _R], njit(cache=True, nogil=True)(function))
 
 
 def _require_numba() -> None:
