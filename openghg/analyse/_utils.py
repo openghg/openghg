@@ -2,6 +2,7 @@ from collections.abc import Iterable, Sequence
 from typing import Any, cast
 
 import numpy as np
+import pandas as pd
 import xarray as xr
 from xarray import AlignmentError
 
@@ -320,7 +321,10 @@ def stack_datasets(
         return dataset
 
     data_frequency = [calc_dim_resolution(ds, dim) for ds in datasets]
-    index_highest_freq = min(range(len(data_frequency)), key=data_frequency.__getitem__)
+    # the frequency is NaT/NaN if there is only one coordinate value, so rank these datasets last
+    index_highest_freq = min(
+        range(len(data_frequency)), key=lambda i: (pd.isnull(data_frequency[i]), data_frequency[i])
+    )
 
     # align to highest frequency dataset
     datasets = list(datasets)
