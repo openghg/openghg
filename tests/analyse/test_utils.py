@@ -127,6 +127,18 @@ def test_stack_datasets_different_frequencies(flux_co2_dummy, flux_co2_dummy_1h)
     assert np.all(stacked_values == expected_values)
 
 
+@pytest.mark.parametrize("single_time_first", [True, False])
+def test_stack_datasets_single_time(flux_co2_dummy, single_time_first):
+    """Check that a dataset with one time point is filled to the times of the other dataset, for either order."""
+    flux = flux_co2_dummy.data
+    flux_single_time = flux.isel(time=[0])  # all values are 1.0
+
+    fluxes = [flux_single_time, flux] if single_time_first else [flux, flux_single_time]
+    stacked = stack_datasets(fluxes)
+
+    xr.testing.assert_equal(stacked, flux + 1.0)
+
+
 def test_stack_datasets_units(flux_co2_dummy):
     """Check that stacking preserves units."""
     fluxes = [flux_co2_dummy.data, flux_co2_dummy.data]
