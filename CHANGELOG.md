@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased](https://github.com/openghg/openghg/compare/0.20.0...HEAD)
 
+### Fixed
+
+- Fixed `stack_datasets` (used by `ModelScenario.combine_flux_sources`) reducing the combined flux to a single time point when the first source only had one time value, e.g. an annual flux followed by a monthly flux. This could change the modelled observations depending on the order of the sources. [PR #1836](https://github.com/openghg/openghg/pull/1836)
+
 ## [0.20.0] - 2026-11-24
 
 ### Fixed
