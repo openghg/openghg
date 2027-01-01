@@ -156,7 +156,7 @@ After retrieving the data we can set up our keywords and add data to tutorial st
 
     from openghg.standardise import standardise_surface
 
-    standardise_surface(filepaths=data_2010,
+    standardise_surface(filepath=data_2010,
                         source_format=source_format,
                         site=site,
                         network=network)
@@ -212,7 +212,7 @@ not match any time-coordinate values in our datasource.
 
     from openghg.standardise import standardise_surface
 
-    standardise_surface(filepaths=data_2011,
+    standardise_surface(filepath=data_2011,
                         source_format=source_format,
                         site=site,
                         network=network)
@@ -270,7 +270,7 @@ data from 2012 to check this.
 
     from openghg.standardise import standardise_surface
 
-    standardise_surface(filepaths=data_2012,
+    standardise_surface(filepath=data_2012,
                         source_format=source_format,
                         site=site,
                         network=network,
@@ -328,7 +328,7 @@ We can test this by downloading data for the same site from 2013.
 
     from openghg.standardise import standardise_surface
 
-    standardise_surface(filepaths=data_2013,
+    standardise_surface(filepath=data_2013,
                         source_format=source_format,
                         site=site,
                         network=network,
@@ -373,7 +373,7 @@ replace data using the same original input file. Choose the update explicitly wi
 
 .. code:: ipython3
 
-    standardise_surface(filepaths=data_2013,
+    standardise_surface(filepath=data_2013,
                         source_format=source_format,
                         site=site,
                         network=network,
@@ -406,7 +406,7 @@ To replace the latest version without retaining the current version, also pass
 
 .. code:: ipython3
 
-    standardise_surface(filepaths=data_2013,
+    standardise_surface(filepath=data_2013,
                         source_format=source_format,
                         site=site,
                         network=network,

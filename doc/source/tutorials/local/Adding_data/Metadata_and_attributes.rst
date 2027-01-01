@@ -37,7 +37,7 @@ For this tutorial, we can add some example Tacolnestion data to the tutorial obj
 
     from openghg.standardise import standardise_surface
 
-    standardise_surface(filepaths=tac_data, source_format="CRDS", site="TAC", network="DECC")
+    standardise_surface(filepath=tac_data, source_format="CRDS", site="TAC", network="DECC")
 
 We'll also retrieve some dummy alternative data which we can use to demonstrate how to deal with
 mismatching metadata and attributes.
@@ -224,7 +224,7 @@ run if you're unable to access this variable.
 
 .. code:: ipython3
 
-    standardise_surface(filepaths=dummy_data,
+    standardise_surface(filepath=dummy_data,
                         source_format="openghg",
                         site="TAC",
                         network="DECC",
@@ -274,10 +274,9 @@ by running `standardise_surface` again but this time using `update_mismatch="fro
 
 .. code:: ipython3
 
-    standardise_surface(filepaths=dummy_data,
+    standardise_surface(filepath=dummy_data,
                         source_format="openghg",
                         site="TAC",
-                        species="co2",
                         network="DECC",
                         inlet="998m",
                         instrument="picarro",
